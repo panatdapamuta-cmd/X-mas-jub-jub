@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firework Christmas Tree</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02040a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(6, 10, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      max-width: calc(100vw - 24px);
+      z-index: 10;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.primary {
+      background: rgba(250, 204, 21, 0.22);
+      border-color: rgba(250, 204, 21, 0.45);
+      color: #fef08a;
+    }
+
+    .btn.primary:hover {
+      background: rgba(250, 204, 21, 0.32);
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+      flex: 1;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      max-width: 28vw;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.85);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.85);
+    }
+
+    .time-label {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(226, 232, 240, 0.86);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .badge {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: calc(100vw - 28px);
+      color: #fef9c3;
+      background: rgba(6, 10, 22, 0.62);
+      border: 1px solid rgba(253, 224, 71, 0.28);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      z-index: 10;
+    }
+
+    .badge-sub {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(254, 240, 138, 0.78);
+      text-transform: uppercase;
+    }
+
+    .badge-main {
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 12px rgba(253, 224, 71, 0.55);
+      white-space: nowrap;
+    }
+
+    .badge.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 480px) {
+      .hud {
+        gap: 6px;
+        padding: 7px 10px;
+      }
+      .btn {
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      input[type="range"] {
+        width: 82px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="greeting" class="badge">
+    <span class="badge-sub">Merry Christmas</span>
+    <span class="badge-main">i luv you หมาแก่ บ๊อกๆ 🐶</span>
+  </div>
+
+  <div class="hud" role="group" aria-label="Animation controls">
+    <button id="toggleBtn" class="btn primary" type="button">Pause</button>
+    <button id="replayBtn" class="btn" type="button">Replay</button>
+    <div class="scrubber-wrap">
+      <input id="scrubber" type="range" min="0" max="15.5" step="0.05" value="0" aria-label="Timeline" />
+      <span id="timeLabel" class="time-label">0.0s</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d");
+
+      // Offscreen buffer for sky + tree so we can draw an animated water reflection
+      const topCanvas = document.createElement("canvas");
+      const topCtx = topCanvas.getContext("2d");
+
+      const toggleBtn = document.getElementById("toggleBtn");
+      const replayBtn = document.getElementById("replayBtn");
+      const scrubber = document.getElementById("scrubber");
+      const timeLabel = document.getElementById("timeLabel");
+      const greetingEl = document.getElementById("greeting");
+
+      // Timeline milestones (matching the video logic)
+      const BREAK = 2.25;
+      const STAR = 4.5;
+      const DURATION = 15.5;
+      const TIERS = 7;
+
+      let W = 0;
+      let H = 0;
+      let dpr = 1;
+      let horizonY = 0;
+      let centerX = 0;
+      let centerY = 0;
+      let treeTopY = 0;
+      let treeBaseY = 0;
+      let treeMaxW = 0;
+
+      // Deterministic PRNG so scrubbing feels consistent
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+      const easeInOutCubic = (t) => {
+        t = clamp(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+
+      // Scene geometry & seeded assets
+      let stars = [];
+      let buildings = [];
+      let treeParticles = [];
+      let ornaments = [];
+      let gifts = [];
+      let fountainParticles = [];
+      let sideBurstLeft = [];
+      let sideBurstRight = [];
+
+      function buildSceneData() {
+        const rand = mulberry32(20261225);
+
+        // Background stars
+        stars = [];
+        for (let i = 0; i < 160; i++) {
+          stars.push({
+            x: rand() * W,
+            y: rand() * (horizonY * 0.92),
+            r: 0.6 + rand() * 1.4,
+            phase: rand() * Math.PI * 2,
+            speed: 0.8 + rand() * 2.2,
+            alpha: 0.25 + rand() * 0.65,
+          });
+        }
+
+        // Distant city skyline
+        buildings = [];
+        let bx = -10;
+        while (bx < W + 20) {
+          const bw = 18 + rand() * 34;
+          const bh = 22 + rand() * (H * 0.095);
+          const windows = [];
+          const cols = Math.max(2, Math.floor(bw / 8));
+          const rows = Math.max(2, Math.floor(bh / 10));
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (rand() > 0.52) {
+                windows.push({
+                  rx: 4 + c * ((bw - 8) / Math.max(1, cols)),
+                  ry: 6 + r * ((bh - 10) / Math.max(1, rows)),
+                  color: rand() > 0.35 ? "rgba(254, 240, 138, 0.55)" : "rgba(186, 230, 253, 0.45)",
+                });
+              }
+            }
+          }
+          buildings.push({ x: bx, w: bw, h: bh, windows });
+          bx += bw + (rand() * 6 - 1);
+        }
+
+        // Tree firework particles (burst outward from center, then gather into 7-tier tree)
+        treeParticles = [];
+        const totalTreeParticles = 1400;
+        const treeHeight = treeBaseY - treeTopY;
+
+        for (let i = 0; i < totalTreeParticles; i++) {
+          const u = rand();
+          const tierIdx = Math.min(TIERS - 1, Math.floor(Math.pow(rand(), 0.72) * TIERS));
+          const tierStart = tierIdx / TIERS;
+          const tierEnd = (tierIdx + 1) / TIERS;
+          const localY = Math.pow(rand(), 0.78);
+          const normY = tierStart + localY * (tierEnd - tierStart) * 1.12;
+          const clampedY = Math.min(1, normY);
+
+          const tierWidthFactor = 0.24 + (tierIdx / (TIERS - 1)) * 0.76;
+          const coneSpread = (0.38 + localY * 0.62) * tierWidthFactor;
+          const side = (rand() * 2 - 1);
+          // Push slightly toward silhouette edges so the 7 tiers read clearly
+          const curvedSide = Math.sign(side) * Math.pow(Math.abs(side), 0.7);
+          const targetX = centerX + curvedSide * (treeMaxW * 0.52) * coneSpread;
+          const targetY = treeTopY + clampedY * treeHeight + (Math.abs(curvedSide) * 10 * (0.4 + localY * 0.6));
+
+          // Initial spherical firework burst direction
+          const angle = rand() * Math.PI * 2;
+          const radius = (0.12 + Math.pow(rand(), 0.55) * 0.88) * Math.min(W * 0.42, H * 0.34);
+          const burstX = centerX + Math.cos(angle) * radius;
+          const burstY = centerY + Math.sin(angle) * radius * 0.92;
+
+          // Color shifts from bright gold/white during burst to lush emerald/gold on the tree
+          const isGoldAccent = rand() > 0.78;
+          treeParticles.push({
+            burstX,
+            burstY,
+            targetX,
+            targetY,
+            size: 1.0 + rand() * 1.9,
+            delay: rand() * 0.55,
+            phase: rand() * Math.PI * 2,
+            isGoldAccent,
+            greenHue: 120 + rand() * 34,
+            greenLight: 44 + rand() * 26,
+            sparkleSpeed: 2.0 + rand() * 3.5,
+            extraDrop: u * 12,
+          });
+        }
+
+        // Ornaments that pop on the beat
+        ornaments = [];
+        const ornamentColors = [
+          "#ff4d6d",
+          "#ffd166",
+          "#4cc9f0",
+          "#ff9f1c",
+          "#f472b6",
+          "#ffffff",
+        ];
+        for (let i = 0; i < 64; i++) {
+          const tierIdx = Math.min(TIERS - 1, Math.floor(Math.pow(rand(), 0.76) * TIERS));
+          const localY = 0.25 + rand() * 0.72;
+          const normY = Math.min(0.98, (tierIdx + localY) / TIERS);
+          const halfW = (treeMaxW * 0.46) * (0.12 + normY * 0.88);
+          const ox = centerX + (rand() * 2 - 1) * halfW;
+          const oy = treeTopY + normY * treeHeight;
+          ornaments.push({
+            x: ox,
+            y: oy,
+            r: 2.6 + rand() * 2.8,
+            color: ornamentColors[i % ornamentColors.length],
+            beatOffset: Math.floor(rand() * 4) * 0.22,
+            delay: rand() * 0.9,
+          });
+        }
+
+        // Gift boxes at the base of the tree
+        gifts = [
+          { dx: -0.34, w: 0.11, h: 0.085, color: "#e11d48", ribbon: "#fde047", delay: 0.25 },
+          { dx: -0.21, w: 0.095, h: 0.075, color: "#2563eb", ribbon: "#fef08a", delay: 0.4 },
+          { dx: -0.1, w: 0.105, h: 0.095, color: "#16a34a", ribbon: "#f43f5e", delay: 0.18 },
+          { dx: 0.02, w: 0.09, h: 0.07, color: "#d97706", ribbon: "#ffffff", delay: 0.52 },
+          { dx: 0.14, w: 0.115, h: 0.09, color: "#9333ea", ribbon: "#fde047", delay: 0.32 },
+          { dx: 0.28, w: 0.1, h: 0.08, color: "#ef4444", ribbon: "#e0f2fe", delay: 0.46 },
+        ];
+
+        // Star fountain sparks
+        fountainParticles = [];
+        for (let i = 0; i < 190; i++) {
+          const angle = -Math.PI / 2 + (rand() - 0.5) * 2.0;
+          const speed = 45 + rand() * Math.min(W, H) * 0.28;
+          fountainParticles.push({
+            angle,
+            speed,
+            startOffset: rand() * 3.8,
+            life: 1.4 + rand() * 1.4,
+            size: 1.1 + rand() * 1.6,
+            color: rand() > 0.3 ? "#fef08a" : "#ffffff",
+          });
+        }
+
+        // Side fireworks
+        sideBurstLeft = makeSideBurst(centerX - Math.min(W * 0.3, 210), treeTopY + treeHeight * 0.32, "#fb7185", "#fde047", 4242);
+        sideBurstRight = makeSideBurst(centerX + Math.min(W * 0.3, 210), treeTopY + treeHeight * 0.26, "#4ade80", "#fde047", 7373);
+      }
+
+      function makeSideBurst(x, y, primary, secondary, seed) {
+        const rand = mulberry32(seed);
+        const pts = [];
+        for (let i = 0; i < 120; i++) {
+          const angle = rand() * Math.PI * 2;
+          const spd = 25 + rand() * Math.min(W * 0.14, 95);
+          pts.push({
+            angle,
+            spd,
+            size: 1.0 + rand() * 1.7,
+            color: rand() > 0.35 ? primary : secondary,
+          });
+        }
+        return { x, y, pts };
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        horizonY = Math.floor(H * 0.78);
+        topCanvas.width = Math.floor(W * dpr);
+        topCanvas.height = Math.floor(horizonY * dpr);
+        topCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        centerX = W * 0.5;
+        treeTopY = Math.max(48, horizonY * 0.14);
+        treeBaseY = horizonY - 8;
+        treeMaxW = Math.min(W * 0.58, (treeBaseY - treeTopY) * 0.76);
+        centerY = lerp(treeTopY, treeBaseY, 0.42);
+
+        buildSceneData();
+      }
+
+      // Draw background sky, stars, city skyline, Ferris wheel, and bridge
+      function drawNightSkyAndCity(c, t) {
+        const skyGrad = c.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, "#020309");
+        skyGrad.addColorStop(0.55, "#050b1d");
+        skyGrad.addColorStop(1, "#0b1936");
+        c.fillStyle = skyGrad;
+        c.fillRect(0, 0, W, horizonY);
+
+        // Twinkling stars
+        for (const s of stars) {
+          const twinkle = 0.55 + 0.45 * Math.sin(t * s.speed + s.phase);
+          c.fillStyle = `rgba(255, 252, 240, ${s.alpha * twinkle})`;
+          c.beginPath();
+          c.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // City silhouette
+        c.fillStyle = "#040814";
+        for (const b of buildings) {
+          c.fillRect(b.x, horizonY - b.h, b.w, b.h);
+          for (const win of b.windows) {
+            c.fillStyle = win.color;
+            c.fillRect(b.x + win.rx, horizonY - b.h + win.ry, 2.2, 3.2);
+          }
+          c.fillStyle = "#040814";
+        }
+
+        // Rotating Ferris wheel on the right
+        const wheelR = Math.min(W * 0.085, 58);
+        const wheelX = Math.min(W - wheelR - 22, centerX + Math.max(treeMaxW * 0.85, 190));
+        const wheelY = horizonY - wheelR - 14;
+        if (wheelX > centerX + 70) {
+          c.save();
+          c.strokeStyle = "rgba(191, 219, 254, 0.34)";
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.arc(wheelX, wheelY, wheelR, 0, Math.PI * 2);
+          c.stroke();
+          c.beginPath();
+          c.arc(wheelX, wheelY, wheelR * 0.82, 0, Math.PI * 2);
+          c.stroke();
+
+          // Support legs
+          c.beginPath();
+          c.moveTo(wheelX - wheelR * 0.45, horizonY);
+          c.lineTo(wheelX, wheelY);
+          c.lineTo(wheelX + wheelR * 0.45, horizonY);
+          c.stroke();
+
+          // Spokes & glowing cabins
+          const spokes = 16;
+          for (let i = 0; i < spokes; i++) {
+            const ang = (i / spokes) * Math.PI * 2 + t * 0.14;
+            const sx = wheelX + Math.cos(ang) * wheelR;
+            const sy = wheelY + Math.sin(ang) * wheelR;
+            c.strokeStyle = "rgba(191, 219, 254, 0.16)";
+            c.beginPath();
+            c.moveTo(wheelX, wheelY);
+            c.lineTo(sx, sy);
+            c.stroke();
+
+            c.fillStyle = i % 2 === 0 ? "rgba(253, 224, 71, 0.72)" : "rgba(125, 211, 252, 0.72)";
+            c.beginPath();
+            c.arc(sx, sy, 1.8, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.restore();
+        }
+
+        // Arched bridge with string lights along the horizon
+        c.save();
+        c.strokeStyle = "rgba(148, 163, 184, 0.35)";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, horizonY - 2);
+        c.lineTo(W, horizonY - 2);
+        c.stroke();
+
+        const spans = Math.max(4, Math.floor(W / 180));
+        const spanW = W / spans;
+        for (let i = 0; i < spans; i++) {
+          const x0 = i * spanW;
+          const x1 = x0 + spanW;
+          const archH = 22;
+          c.strokeStyle = "rgba(226, 232, 240, 0.25)";
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(x0, horizonY - 2);
+          c.quadraticCurveTo((x0 + x1) * 0.5, horizonY - archH - 18, x1, horizonY - 2);
+          c.stroke();
+
+          // Bridge lights
+          for (let j = 1; j < 7; j++) {
+            const p = j / 7;
+            const lx = lerp(x0, x1, p);
+            const ly = horizonY - 2 - Math.sin(p * Math.PI) * (archH * 0.88);
+            const glowColor = j % 2 === 0 ? "rgba(254, 240, 138, 0.8)" : "rgba(147, 197, 253, 0.75)";
+            c.fillStyle = glowColor;
+            c.beginPath();
+            c.arc(lx, ly, 1.35, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+        c.restore();
+      }
+
+      // Draw launching rocket from riverfront up to center
+      function drawRocket(c, t) {
+        if (t > BREAK + 0.15) return;
+        const p = easeOutCubic(t / BREAK);
+        const rx = centerX + Math.sin(t * 9) * (1 - p) * 2.5;
+        const ry = lerp(horizonY - 6, centerY, p);
+
+        c.save();
+        c.globalCompositeOperation = "lighter";
+
+        // Trail
+        const tailLen = 80 * (0.4 + 0.6 * (1 - p * 0.4));
+        const grad = c.createLinearGradient(rx, ry, rx, ry + tailLen);
+        grad.addColorStop(0, "rgba(255, 252, 210, 0.95)");
+        grad.addColorStop(0.35, "rgba(251, 191, 36, 0.65)");
+        grad.addColorStop(1, "rgba(251, 146, 60, 0)");
+        c.strokeStyle = grad;
+        c.lineWidth = 3.2;
+        c.beginPath();
+        c.moveTo(rx, ry);
+        c.lineTo(rx, Math.min(horizonY, ry + tailLen));
+        c.stroke();
+
+        // Spark flecks along trail
+        for (let i = 0; i < 16; i++) {
+          const frac = i / 16;
+          const sx = rx + Math.sin(t * 28 + i * 2.3) * (4 + frac * 10);
+          const sy = ry + frac * tailLen * 0.92;
+          if (sy < horizonY) {
+            c.fillStyle = `rgba(254, 240, 138, ${(1 - frac) * 0.7})`;
+            c.beginPath();
+            c.arc(sx, sy, 1.3 * (1 - frac * 0.5), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
+        // Rocket head glow
+        const headGlow = c.createRadialGradient(rx, ry, 0, rx, ry, 28);
+        headGlow.addColorStop(0, "rgba(255, 255, 255, 1)");
+        headGlow.addColorStop(0.3, "rgba(253, 224, 71, 0.75)");
+        headGlow.addColorStop(1, "rgba(251, 191, 36, 0)");
+        c.fillStyle = headGlow;
+        c.beginPath();
+        c.arc(rx, ry, 28, 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+
+      // Draw firework burst gathering into the 7-tier tree
+      function drawFireworkAndTree(c, t) {
+        if (t <= BREAK) return;
+        const dt = t - BREAK;
+
+        c.save();
+        c.globalCompositeOperation = "lighter";
+
+        // Soft initial flash at burst moment
+        if (dt < 0.8) {
+          const flashAlpha = (1 - dt / 0.8) * 0.72;
+          const r = 40 + dt * 260;
+          const fg = c.createRadialGradient(centerX, centerY, 0, centerX, centerY, r);
+          fg.addColorStop(0, `rgba(255, 255, 240, ${flashAlpha})`);
+          fg.addColorStop(0.35, `rgba(253, 224, 71, ${flashAlpha * 0.55})`);
+          fg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          c.fillStyle = fg;
+          c.beginPath();
+          c.arc(centerX, centerY, r, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Tree aura once gathered
+        if (dt > 1.2) {
+          const auraAlpha = clamp((dt - 1.2) / 1.4) * 0.22;
+          const aura = c.createRadialGradient(
+            centerX,
+            lerp(treeTopY, treeBaseY, 0.55),
+            12,
+            centerX,
+            lerp(treeTopY, treeBaseY, 0.55),
+            treeMaxW * 0.85
+          );
+          aura.addColorStop(0, `rgba(74, 222, 128, ${auraAlpha})`);
+          aura.addColorStop(0.6, `rgba(22, 163, 74, ${auraAlpha * 0.45})`);
+          aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+          c.fillStyle = aura;
+          c.beginPath();
+          c.arc(centerX, lerp(treeTopY, treeBaseY, 0.55), treeMaxW * 0.85, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Trunk silhouette once gathered
+        if (dt > 1.6) {
+          const trunkAlpha = clamp((dt - 1.6) / 0.8) * 0.8;
+          c.globalCompositeOperation = "source-over";
+          c.fillStyle = `rgba(120, 53, 15, ${trunkAlpha})`;
+          const tw = treeMaxW * 0.09;
+          c.fillRect(centerX - tw * 0.5, treeBaseY - 14, tw, 18);
+          c.globalCompositeOperation = "lighter";
+        }
+
+        // Particles: burst outward (0 -> 0.85s), gather into tree (0.9s -> 2.35s)
+        for (const p of treeParticles) {
+          const expandP = easeOutCubic(dt / 0.82);
+          const gatherP = easeInOutCubic((dt - 0.82 - p.delay * 0.48) / 1.18);
+
+          let x = lerp(centerX, p.burstX, expandP);
+          let y = lerp(centerY, p.burstY, expandP) + p.extraDrop * expandP * (1 - gatherP);
+
+          if (gatherP > 0) {
+            x = lerp(x, p.targetX, gatherP);
+            y = lerp(y, p.targetY, gatherP);
+          }
+
+          // Subtle alive shimmer when formed
+          const twinkle = 0.68 + 0.32 * Math.sin(t * p.sparkleSpeed + p.phase);
+
+          if (gatherP < 0.45 || p.isGoldAccent) {
+            const goldAlpha = twinkle * (gatherP > 0.7 ? 0.75 : 0.9);
+            c.fillStyle = `rgba(254, 240, 138, ${goldAlpha})`;
+          } else {
+            const gAlpha = twinkle * 0.8;
+            c.fillStyle = `hsla(${p.greenHue}, 82%, ${p.greenLight}%, ${gAlpha})`;
+          }
+
+          c.beginPath();
+          c.arc(x, y, p.size * (gatherP > 0.6 ? 0.92 : 1.05), 0, Math.PI * 2);
+          c.fill();
+        }
+
+        c.restore();
+      }
+
+      // Draw spiral glowing ribbons wrapping the tree
+      function drawRibbons(c, t) {
+        if (t <= STAR) return;
+        const progress = easeInOutCubic((t - STAR) / 1.8);
+        const treeHeight = treeBaseY - treeTopY;
+
+        c.save();
+        c.globalCompositeOperation = "lighter";
+
+        const ribbonConfigs = [
+          { offset: 0, color: "rgba(253, 224, 71, 0.85)", glow: "rgba(250, 204, 21, 0.35)", width: 2.2 },
+          { offset: Math.PI, color: "rgba(249, 168, 212, 0.8)", glow: "rgba(244, 114, 182, 0.32)", width: 1.8 },
+        ];
+
+        for (const r of ribbonConfigs) {
+          const steps = 110;
+          const maxStep = Math.floor(steps * progress);
+          if (maxStep < 2) continue;
+
+          c.strokeStyle = r.color;
+          c.shadowColor = r.glow;
+          c.shadowBlur = 10;
+          c.lineWidth = r.width;
+          c.beginPath();
+
+          let started = false;
+          for (let i = 0; i <= maxStep; i++) {
+            const u = i / steps;
+            const angle = u * Math.PI * 6.5 + r.offset + t * 0.25;
+            const z = Math.sin(angle); // front/back depth
+            const radius = (treeMaxW * 0.48) * (0.08 + u * 0.92);
+            const x = centerX + Math.cos(angle) * radius;
+            const y = treeTopY + u * treeHeight * 0.95 + Math.sin(angle) * 6;
+
+            if (z > -0.15) {
+              if (!started) {
+                c.moveTo(x, y);
+                started = true;
+              } else {
+                c.lineTo(x, y);
+              }
+            } else {
+              started = false;
+            }
+          }
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Draw flashing ornaments popping on a steady beat
+      function drawOrnaments(c, t) {
+        if (t <= STAR) return;
+        const dt = t - STAR;
+        const beat = Math.pow(0.5 + 0.5 * Math.sin(dt * 5.2), 2);
+
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        for (const o of ornaments) {
+          const appear = easeOutCubic((dt - o.delay) / 0.45);
+          if (appear <= 0) continue;
+          const pulse = 0.85 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin((dt - o.beatOffset) * 5.2), 3);
+          const rad = o.r * appear * pulse;
+
+          c.fillStyle = o.color;
+          c.shadowColor = o.color;
+          c.shadowBlur = 10 + beat * 8;
+          c.beginPath();
+          c.arc(o.x, o.y, rad, 0, Math.PI * 2);
+          c.fill();
+
+          // Tiny bright specular highlight
+          c.fillStyle = "rgba(255,255,255,0.8)";
+          c.beginPath();
+          c.arc(o.x - rad * 0.25, o.y - rad * 0.25, rad * 0.32, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      // Draw gift boxes dropping gently to the base
+      function drawGifts(c, t) {
+        if (t <= STAR) return;
+        const dt = t - STAR;
+
+        c.save();
+        for (const g of gifts) {
+          const drop = easeOutCubic((dt - g.delay) / 0.7);
+          if (drop <= 0) continue;
+
+          const gw = treeMaxW * g.w;
+          const gh = treeMaxW * g.h;
+          const gx = centerX + treeMaxW * g.dx - gw * 0.5;
+          const bounce = drop < 1 ? 0 : Math.sin(clamp((dt - g.delay - 0.7) * 8) * Math.PI) * 3 * Math.exp(-(dt - g.delay - 0.7) * 4);
+          const gy = treeBaseY - gh - (1 - drop) * 70 - Math.max(0, bounce);
+
+          c.globalAlpha = clamp(drop * 1.4);
+          c.fillStyle = g.color;
+          c.fillRect(gx, gy, gw, gh);
+
+          // Ribbon cross
+          c.fillStyle = g.ribbon;
+          c.fillRect(gx + gw * 0.42, gy, gw * 0.16, gh);
+          c.fillRect(gx, gy + gh * 0.4, gw, gh * 0.16);
+
+          // Top bow highlight
+          c.beginPath();
+          c.arc(gx + gw * 0.42, gy - 1.5, 2.5, 0, Math.PI * 2);
+          c.arc(gx + gw * 0.58, gy - 1.5, 2.5, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      // Draw the glowing star at the top + golden spark fountain
+      function drawStarAndFountain(c, t) {
+        if (t <= STAR) return;
+        const dt = t - STAR;
+        const ignite = easeOutCubic(dt / 0.7);
+        const sx = centerX;
+        const sy = treeTopY - 4;
+        const pulse = 1 + 0.08 * Math.sin(dt * 4.5);
+
+        c.save();
+        c.globalCompositeOperation = "lighter";
+
+        // Halo glow
+        const haloR = 54 * ignite * pulse;
+        const halo = c.createRadialGradient(sx, sy, 0, sx, sy, haloR);
+        halo.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+        halo.addColorStop(0.22, "rgba(253, 224, 71, 0.78)");
+        halo.addColorStop(0.6, "rgba(250, 204, 21, 0.2)");
+        halo.addColorStop(1, "rgba(250, 204, 21, 0)");
+        c.fillStyle = halo;
+        c.beginPath();
+        c.arc(sx, sy, haloR, 0, Math.PI * 2);
+        c.fill();
+
+        // Cross rays
+        c.strokeStyle = `rgba(255, 252, 220, ${0.75 * ignite})`;
+        c.lineWidth = 1.8;
+        const rayLen = 36 * ignite * pulse;
+        c.beginPath();
+        c.moveTo(sx - rayLen, sy);
+        c.lineTo(sx + rayLen, sy);
+        c.moveTo(sx, sy - rayLen);
+        c.lineTo(sx, sy + rayLen);
+        c.stroke();
+
+        // 5-pointed star
+        const outerR = 14 * ignite * pulse;
+        const innerR = outerR * 0.44;
+        c.fillStyle = "#fffde7";
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const ang = (i * Math.PI) / 5 - Math.PI / 2;
+          const px = sx + Math.cos(ang) * r;
+          const py = sy + Math.sin(ang) * r;
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fill();
+
+        // Fountain sparks arcing gracefully from the star
+        if (dt > 0.9) {
+          const fdt = dt - 0.9;
+          for (const fp of fountainParticles) {
+            const age = (fdt + fp.startOffset) % fp.life;
+            const lifeFrac = age / fp.life;
+            const fx = sx + Math.cos(fp.angle) * fp.speed * age;
+            const fy = sy + Math.sin(fp.angle) * fp.speed * age + 95 * age * age;
+            const alpha = (1 - lifeFrac) * 0.85 * clamp(fdt / 0.8);
+            if (fy < horizonY && alpha > 0.02) {
+              c.fillStyle = fp.color === "#ffffff"
+                ? `rgba(255, 255, 255, ${alpha})`
+                : `rgba(254, 240, 138, ${alpha})`;
+              c.beginPath();
+              c.arc(fx, fy, fp.size * (1 - lifeFrac * 0.4), 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        }
+
+        c.restore();
+      }
+
+      // Draw twin side fireworks
+      function drawSideFirework(c, burst, startTime, t) {
+        if (t < startTime) return;
+        const dt = t - startTime;
+        const cycle = 3.2;
+        const local = dt % cycle;
+        const life = 2.0;
+        if (local > life) return;
+        const p = local / life;
+
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        for (const pt of burst.pts) {
+          const dist = pt.spd * easeOutCubic(local / 1.15);
+          const x = burst.x + Math.cos(pt.angle) * dist;
+          const y = burst.y + Math.sin(pt.angle) * dist + 28 * local * local;
+          const alpha = (1 - p) * 0.9;
+          c.fillStyle = pt.color;
+          c.globalAlpha = alpha;
+          c.beginPath();
+          c.arc(x, y, pt.size * (1 - p * 0.4), 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      // Draw main frame + rippled water reflection
+      function render(t) {
+        // 1. Render sky & tree to offscreen buffer
+        drawNightSkyAndCity(topCtx, t);
+        drawRocket(topCtx, t);
+        drawFireworkAndTree(topCtx, t);
+        drawSideFirework(topCtx, sideBurstLeft, STAR + 0.65, t);
+        drawSideFirework(topCtx, sideBurstRight, STAR + 1.15, t);
+        drawRibbons(topCtx, t);
+        drawOrnaments(topCtx, t);
+        drawGifts(topCtx, t);
+        drawStarAndFountain(topCtx, t);
+
+        // 2. Copy top scene to main canvas
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(topCanvas, 0, 0, W * dpr, horizonY * dpr, 0, 0, W, horizonY);
+
+        // 3. Draw dark water base
+        const waterH = H - horizonY;
+        const waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+        waterGrad.addColorStop(0, "#050d20");
+        waterGrad.addColorStop(1, "#010308");
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, horizonY, W, waterH);
+
+        // 4. Rippled reflection strips sampled from the bottom of topCanvas
+        const stripH = 3;
+        for (let y = 0; y < waterH; y += stripH) {
+          const frac = y / Math.max(1, waterH);
+          const srcY = horizonY - 2 - frac * (horizonY * 0.68);
+          if (srcY < 0) continue;
+          const waveX = Math.sin(y * 0.16 + t * 3.1) * (1.2 + frac * 5.2);
+          ctx.globalAlpha = (1 - frac * 0.65) * 0.42;
+          ctx.drawImage(
+            topCanvas,
+            0,
+            srcY * dpr,
+            W * dpr,
+            stripH * dpr,
+            waveX,
+            horizonY + y,
+            W,
+            stripH + 0.6
+          );
+        }
+        ctx.globalAlpha = 1;
+
+        // Subtle glowing horizon seam
+        const seam = ctx.createLinearGradient(0, horizonY - 1, 0, horizonY + 8);
+        seam.addColorStop(0, "rgba(186, 230, 253, 0.28)");
+        seam.addColorStop(1, "rgba(186, 230, 253, 0)");
+        ctx.fillStyle = seam;
+        ctx.fillRect(0, horizonY - 1, W, 9);
+
+        // Greeting badge
+        greetingEl.classList.toggle("show", t > STAR + 0.6);
+
+        // UI readout
+        scrubber.value = t.toFixed(2);
+        timeLabel.textContent = `${t.toFixed(1)}s`;
+      }
+
+      // Animation loop
+      let elapsed = 0;
+      let playing = true;
+      let lastTs = null;
+      let rafId = null;
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const delta = Math.min((ts - lastTs) / 1000, 0.1);
+        lastTs = ts;
+
+        if (playing) {
+          elapsed += delta;
+          if (elapsed > DURATION) elapsed = 0;
+        }
+
+        render(elapsed);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      // Controls
+      toggleBtn.addEventListener("click", () => {
+        playing = !playing;
+        toggleBtn.textContent = playing ? "Pause" : "Play";
+        lastTs = null;
+      });
+
+      replayBtn.addEventListener("click", () => {
+        elapsed = 0;
+        playing = true;
+        toggleBtn.textContent = "Pause";
+        lastTs = null;
+      });
+
+      scrubber.addEventListener("input", () => {
+        elapsed = parseFloat(scrubber.value);
+        render(elapsed);
+      });
+
+      window.addEventListener("resize", () => {
+        resize();
+        render(elapsed);
+      });
+
+      window.addEventListener("load", () => {
+        resize();
+        render(elapsed);
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+      });
+    })();
+  </script>
+</body>
+</html>
